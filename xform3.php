@@ -304,7 +304,7 @@ class xForm3 {
 				unlink($file["file"]);
 				@rmdir(dirname((string)($file["file"] ?? "")));
 			} else if ($file["uploaded"]) {
-				if (file_exists($file["file"])) {
+				if (($file["file"]??false) && file_exists((string)$file["file"])) {
 					unlink($file["file"]);
 					@rmdir(dirname((string)($file["file"] ?? "")));
 				}
