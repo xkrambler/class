@@ -1,5 +1,5 @@
 // Secure Hash Algorithm (256-bit)
-function SHA256(str) {
+function sha256(str) {
 
 	function rrot(n, x) { return (x >>> n) | (x << (32 - n)); }
 	function ch(x, y, z) { return (x & y) ^ (~x & z); }
@@ -23,18 +23,34 @@ function SHA256(str) {
 	let bytes = [];
 	for (let i = 0; i < str.length; i++) {
 		let c = str.charCodeAt(i);
+		if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+			const low = str.charCodeAt(i + 1);
+			if (low >= 0xdc00 && low <= 0xdfff) {
+				c = 0x10000 + ((c - 0xd800) << 10) + (low - 0xdc00);
+				i++;
+			}
+		}
+		if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; // lone surrogate
 		if (c < 0x80) bytes.push(c);
 		else if (c < 0x800) {
 			bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
-		} else {
+		} else if (c < 0x10000) {
 			bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+		} else {
+			bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f),
+				0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
 		}
 	}
 
 	const l = bytes.length * 8;
 	bytes.push(0x80);
 	while ((bytes.length * 8) % 512 !== 448) bytes.push(0);
-	for (let i = 7; i >= 0; i--) bytes.push((l >>> (i * 8)) & 0xff);
+	// 64-bit big-endian length: shifts >= 32 wrap around in JS,
+	// so split it into two 32-bit halves.
+	const hi = Math.floor(l / 0x100000000);
+	const lo = l >>> 0;
+	for (let i = 3; i >= 0; i--) bytes.push((hi >>> (i * 8)) & 0xff);
+	for (let i = 3; i >= 0; i--) bytes.push((lo >>> (i * 8)) & 0xff);
 
 	let H = [
 		0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
