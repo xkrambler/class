@@ -146,6 +146,24 @@ class xForm3 {
 		return false;
 	}
 
+	// normalize audio mimetypes to values accepted by browsers
+	function audioMime($type) {
+		$type=strtolower(trim((string)($type ?? "")));
+		switch ($type) {
+		case "audio/vnd.wave":
+		case "audio/wave":
+		case "audio/x-wav":
+		case "audio/wav":
+			return "audio/wav";
+		case "audio/mp3":
+		case "audio/x-mp3":
+		case "audio/mpeg3":
+		case "audio/x-mpeg-3":
+			return "audio/mpeg";
+		}
+		return $type;
+	}
+
 	// get/set fields
 	function fields($fields=null) {
 		if ($fields !== null) $this->fields=$fields;
@@ -381,7 +399,15 @@ class xForm3 {
 							}
 							if (!isset($f["size"]) && isset($f["data"])) $f["size"]=strlen((string)($f["data"] ?? ""));
 							require_once(__DIR__."/mimetypes.php");
+							// detect real audio type by magic bytes (filenames can lie)
+							$magic=null;
+							if ($f["data"]) $magic=$this->mimeByMagic(substr((string)$f["data"], 0, 16));
+							else if (($f["file"] ?? false) && file_exists((string)$f["file"]) && ($fh=@fopen((string)$f["file"], "rb"))) {
+								$magic=$this->mimeByMagic((string)fread($fh, 16));
+								fclose($fh);
+							}
 							if (!$f["type"]) $f["type"]=($f["data"]?$this->mimeByMagic(substr((string)$f["data"], 0, 16)):Mimetypes::file($f["name"]));
+							if ($this->fields[$field]["type"] == "audio") $f["type"]=$this->audioMime($magic?$magic:$f["type"]);
 							$this->fields[$field]["files"][$index]=$f;
 							$svalue["files"][$index]=$f;
 							$index++;
@@ -408,8 +434,14 @@ class xForm3 {
 				}
 				// fill always with data
 				if (is_array($files)) foreach ($files as $i=>&$f) {
-					if (is_array($f) && $f["file"]??false && file_exists((string)$f["file"]) && !isset($f["data"]))
-						$f["data"]=file_get_contents((string)$f["file"]);
+					if (is_array($f)) {
+						if ($this->fields[$field]["type"] == "audio") {
+							$magic=($f["data"]?$this->mimeByMagic(substr((string)$f["data"], 0, 16)):null);
+							$f["type"]=$this->audioMime($magic?$magic:$f["type"]);
+						}
+						if (($f["file"] ?? false) && file_exists((string)$f["file"]) && !isset($f["data"]))
+							$f["data"]=file_get_contents((string)$f["file"]);
+					}
 				} unset($f);
 				// otherwise, return field files
 				return $files;
@@ -1231,6 +1263,10 @@ class xForm3 {
 					$file=$svalue["files"][$index];
 					// try to get mimetype
 					if (!$file["type"]) $file["type"]=$this->mimeByMagic(substr((string)$file["data"], 0, 16));
+					if ($f["type"] == "audio") {
+						$magic=($file["data"]?$this->mimeByMagic(substr((string)$file["data"], 0, 16)):null);
+						$file["type"]=$this->audioMime($magic?$magic:$file["type"]);
+					}
 					// scale, if requested
 					if (($w=intval(($_REQUEST["w"] ?? ""))) && ($h=intval(($_REQUEST["h"] ?? ""))) && $file["type"]) {
 						$xi=$this->imageScale(array_merge(($f["scale"]?$f["scale"]:array()), array(
@@ -1311,7 +1347,7 @@ class xForm3 {
 								"ext"=>($j !== false?substr((string)($upload["name"] ?? ""), $j+1):""),
 								"size"=>$upload["size"],
 								"sizeo"=>$upload["size"],
-								"type"=>$upload["type"],
+								"type"=>($f["type"] == "audio"?$o["_xf"]->audioMime($upload["type"]):$upload["type"]),
 							);
 							// check file, if check callback
 							if (($check=$f["check"]) && is_callable($check) && !$check($f, $file)) return $o["_warns"]($o, "No se permite subir el fichero especificado.");

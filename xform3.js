@@ -563,6 +563,7 @@ function xForm3(o) {
 				"url":alink(a.files.fileLink(field, 0, {"ajax":"xform3.files.upload"}))
 			}, function(uploader, r){
 				delete a.data[field].deleted;
+				delete a.data[field].missing;
 				var file=uploader.file();
 				a.data[field].uploaded=true;
 				a.data[field].type=file.type;
@@ -574,6 +575,10 @@ function xForm3(o) {
 
 		// download audio
 		"download":function(field){
+			if (a.data[field] && a.data[field].missing && !a.data[field].deleted) {
+				newwarn("No hay copia local del audio para poder descargarlo.");
+				return;
+			}
 			location.href=alink(a.files.fileLink(field, 0, {"attachment":""}));
 		},
 
@@ -590,22 +595,24 @@ function xForm3(o) {
 		"refresh":function(f){
 			var field=a.o.fields[f];
 			var d=a.data[f];
-			gidset(d.file, (d.uploaded && !d.deleted
-				?a.icon("file-audio-o")+" "+d.name+" ("+bytesToString(d.size)+")"
-				:a.icon("file-o")+" Sin audio"
-			));
+			var has_file=(d.uploaded && !d.deleted);
+			var caption;
+			if (has_file) caption=a.icon("file-audio-o")+" "+htmlentities(d.name)+" ("+bytesToString(d.size)+")";
+			else if (d.missing && !d.deleted) caption=a.icon("file-audio-o")+" "+htmlentities(d.name)+" (sin copia local)";
+			else caption=a.icon("file-o")+" Sin audio";
+			gidset(d.file, caption);
 			gidset(d.audio_div, "");
 			var audio=document.createElement("audio");
 			audio.style.minWidth="300px";
 			audio.setAttribute("controls", "");
-			if (d.uploaded && !d.deleted) {
+			if (has_file) {
 				var source=document.createElement("source");
-				source.type=(d.type?d.type:"");
-				if (!source.type || source.type == "application/octet-stream") source.type='audio/mpeg';
 				source.src=alink({"ajax":"xform3.file.get","ssid":a.o.ssid,"name":a.o.name,"field":f,"nocache":a.nocache()});
+				//if (d.type) source.type=d.type;
 				audio.appendChild(source);
 			}
 			d.audio_div.appendChild(audio);
+			if (has_file) audio.load();
 		},
 
 		// setup
@@ -649,6 +656,10 @@ function xForm3(o) {
 				d.name=field.files[0].name;
 				d.type=field.files[0].type;
 				d.size=field.files[0].size;
+			} else if (field.value && field.valuecaption) {
+				// recording referenced in database but with no local copy
+				d.missing=true;
+				d.name=field.valuecaption;
 			}
 			a.data[f]=d;
 			a.audio.refresh(f);
