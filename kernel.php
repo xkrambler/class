@@ -605,29 +605,31 @@ class Kernel {
 			foreach ($ranges as $range) {
 				list($start, $end)=explode('-', (string)($range ?? ""));
 				if (!$start) $start=0;
-				if (!$end) $end=$o["len"];
-				if ($start > $end) {
+				if ($end === "") $end=$o["len"]-1;
+				if ($end >= $o["len"]) $end=$o["len"]-1;
+				if ($start >= $o["len"] || $start > $end) {
 					header('HTTP/1.1 416 Requested Range Not Satisfiable');
 					header('Content-Range: bytes */'.$o["len"]); // required in 416
 					exit;
 				} else {
+					$length=$end-$start+1; // range is inclusive
 					header('HTTP/1.1 206 Partial Content');
 					if ($o["type"]) header("Content-Type: ".$o["type"]);
-					header("Content-Length: ".$o["len"]);
+					header("Content-Length: ".$length);
 					header('Content-Range: bytes '.$start.'-'.$end.'/'.$o["len"]);
 					header('Accept-Ranges: bytes');
 					if ($o["streamer"]) {
-						echo $o["streamer"](array_merge($o, array("start"=>$start, "end"=>$end, "length"=>($end-$start))));
+						echo $o["streamer"](array_merge($o, array("start"=>$start, "end"=>$end, "length"=>$length)));
 					} else if ($o["data"]) {
-						echo substr((string)($o["data"] ?? ""), $start, $end-$start);
+						echo substr((string)($o["data"] ?? ""), $start, $length);
 					} else if ($o["file"]) {
 						if ($f=fopen($o["file"], "r")) {
 							fseek($f, $start);
-							echo fread($f, $end-$start);
+							echo fread($f, $length);
 							fclose($f);
 						}
 					}
-					if ($end >= $o["len"] && $o["onend"]) $o["onend"]($o);
+					if ($end >= $o["len"]-1 && $o["onend"]) $o["onend"]($o);
 				}
 			}
 		} else {
