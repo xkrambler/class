@@ -314,9 +314,6 @@ if (!function_exists("perror")) {
 	}
 }
 
-// PHP compatibility
-if (intval(x::page("phpc")) < 8 && defined("PHP_VERSION_ID") && PHP_VERSION_ID >= 80000) error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
-
 // forced variables
 $me=x::self();
 if (isset($_REQUEST["id"])) $id=($_REQUEST["id"] ?? "");
