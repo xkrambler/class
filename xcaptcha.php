@@ -29,6 +29,8 @@ class xCaptcha {
 		"noise"=>true,
 		"shadow"=>true,
 		"wave"=>true,
+		"dictFile"=>null,
+		"mime"=>null,
 	);
 	public $required=array(
 		"session"=>"xcaptcha",
@@ -82,14 +84,14 @@ class xCaptcha {
 
 		// required options
 		foreach ($this->required as $n=>$v)
-			if (!$o[$n]) $o[$n]=$v;
+			if (empty($o[$n])) $o[$n]=$v;
 
 		// check width
 		if (!$o["width"]) $o["width"]=20+$o["maxWordLength"]*20;
 
 		// other requisites
 		if ($o["color"]) $o["colors"]=array($o["color"]);
-		if ($o["fonts"]) $this->fonts=array_merge($this->fonts, $o["fonts"]);
+		if (!empty($o["fonts"])) $this->fonts=array_merge($this->fonts, $o["fonts"]);
 
 		// ensure any font exists
 		foreach ($this->fonts as $n=>$font)

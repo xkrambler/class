@@ -101,9 +101,9 @@ class xForm3 {
 				$o["class"][$f]=$c;
 		if (!isset($o["name"])) $o["name"]="xf".self::$sid;
 		$this->o=$o;
-		if (is_array($this->o["ssid"])) $this->o["ssid"]=\x::base().\x::link($this->o["ssid"]);
+		if (is_array($this->o["ssid"] ?? null)) $this->o["ssid"]=\x::base().\x::link($this->o["ssid"]);
 		if (!isset($this->o["ssid"])) $this->o["ssid"]=\x::base().\x::link();
-		if (is_array($o["fields"])) $this->fields($o["fields"]); unset($this->o["fields"]);
+		if (is_array($o["fields"] ?? null)) $this->fields($o["fields"]); unset($this->o["fields"]);
 		// si no es petición AJAX, se asume limpieza de sesión
 		if (!$this->isajax()) $this->sstart($this->o["ssid"]);
 		// asignar valores iniciales, si especificado
@@ -193,13 +193,13 @@ class xForm3 {
 	// convert typical CSS styles to one line style attribute
 	function styles($field, $prefix="") {
 		$f=$this->fields[$field];
-		$s=($f["style"]?$f["style"].";":"");
+		$s=(!empty($f["style"])?$f["style"].";":"");
 		foreach ($ops=array(
 			"width","min-width","max-width",
 			"height","min-height","max-height",
 			"color","background","background-color","background-url",
 		) as $op)
-			if ($v=$f[$prefix.$op])
+			if ($v=($f[$prefix.$op] ?? null))
 				$s.=$op.":".$v.";";
 		return $s;
 	}
@@ -286,14 +286,14 @@ class xForm3 {
 	// check if a field has value
 	function fieldHasValue($field) {
 		if (!is_array($field)) $field=$this->fields[$field];
-		if (!is_array($field) || !array_key_exists("value", $field) && !$field["required"]) return false;
+		if (!is_array($field) || !array_key_exists("value", $field) && empty($field["required"])) return false;
 		if ($field) switch ($field["type"]) {
 		case "":
 		case "files":
 		case "images":
 			return false;
 		}
-		return !$field["ignore"];
+		return empty($field["ignore"]);
 	}
 
 	// get/set file from field that supports it
@@ -461,7 +461,7 @@ class xForm3 {
 	// parse in values for a field
 	function parseInValue($f, $value) {
 		$field=$this->fields[$f];
-		if ($field["nullifempty"] && !strlen((string)$value)) return null;
+		if (!empty($field["nullifempty"]) && !strlen((string)$value)) return null;
 		switch ($field["type"]) {
 		case "integer": return intval($value);
 		case "number": return doubleval($value);
@@ -469,21 +469,21 @@ class xForm3 {
 		case "positive": return abs(doubleval($value));
 		case "checkboxes": if (!is_array($value)) return [];
 		}
-		if ($field["base64"]) $value=base64_decode((string)($value ?? ""));
+		if (!empty($field["base64"])) $value=base64_decode((string)($value ?? ""));
 		return $value;
 	}
 
 	// parse out values for a field
 	function parseOutValue($f, $value) {
 		$field=$this->fields[$f];
-		if ($field["nullifempty"] && !strlen((string)$value)) return null;
-		if ($field["integer"]) return intval($value);
-		if ($field["number"]) return doubleval($value);
-		if ($field["decimal"]) return doubleval($value);
-		if ($field["positive"]) return abs(doubleval($value));
-		if ($field["string"]) return (string)$value;
-		if ($field["nozero"] && !strlen((string)($value ?? ""))) return 0;
-		if ($field["base64"]) $value=base64_encode((string)($value ?? ""));
+		if (!empty($field["nullifempty"]) && !strlen((string)$value)) return null;
+		if (!empty($field["integer"])) return intval($value);
+		if (!empty($field["number"])) return doubleval($value);
+		if (!empty($field["decimal"])) return doubleval($value);
+		if (!empty($field["positive"])) return abs(doubleval($value));
+		if (!empty($field["string"])) return (string)$value;
+		if (!empty($field["nozero"]) && !strlen((string)($value ?? ""))) return 0;
+		if (!empty($field["base64"])) $value=base64_encode((string)($value ?? ""));
 		return $value;
 	}
 
@@ -518,7 +518,7 @@ class xForm3 {
 		$field=$this->fields[$f];
 		return (
 			$value !== null
-			&& !$field["nopurge"]
+			&& empty($field["nopurge"])
 			&& $field["type"] != "html"
 			&& $field["type"] != "file"
 			&& $field["type"] != "image"
@@ -554,29 +554,29 @@ class xForm3 {
 			return $value;
 		}
 		// allowed filter for HTML
-		if ($field["trim"] && $field["type"] == "html") $value=$this->htmlTrim($value);
+		if (!empty($field["trim"]) && $field["type"] == "html") $value=$this->htmlTrim($value);
 		// if no purge enabled, return now
 		if (!$this->purgeFieldEnabled($f, $value)) return $value;
 		// filters
-		if ($field["trim"]) $value=trim((string)($value ?? ""));
-		if ($field["lowercase"] || $field["type"] == "email") $value=$this->strtolower($value);
-		if ($field["uppercase"]) $value=$this->strtoupper($value);
-		if ($field["capitalize"]) $value=$this->ucwords($this->strtolower($value));
-		if ($field["nullifempty"] && !strlen((string)$value)) $value=null;
+		if (!empty($field["trim"])) $value=trim((string)($value ?? ""));
+		if (!empty($field["lowercase"]) || $field["type"] == "email") $value=$this->strtolower($value);
+		if (!empty($field["uppercase"])) $value=$this->strtoupper($value);
+		if (!empty($field["capitalize"])) $value=$this->ucwords($this->strtolower($value));
+		if (!empty($field["nullifempty"]) && !strlen((string)$value)) $value=null;
 		else {
-			if ($field["integer"]) $value=intval($value);
-			if ($field["number"] || $field["decimal"]) $value=doubleval($value);
-			if ($field["positive"]) $value=abs(doubleval($value));
-			if ($field["nozero"] && !$value) $value="";
+			if (!empty($field["integer"])) $value=intval($value);
+			if (!empty($field["number"]) || !empty($field["decimal"])) $value=doubleval($value);
+			if (!empty($field["positive"])) $value=abs(doubleval($value));
+			if (!empty($field["nozero"]) && !$value) $value="";
 		}
 		// sanitize
 		$value=strip_tags(str_replace(array("<", ">"), array("&lt;", "&gt;"), $value));
 		// force a string
-		if ($field["string"]) $value=(string)$value;
+		if (!empty($field["string"])) $value=(string)$value;
 		// nullables
 		if (
-			   ($field["nullifempty"] || $field["date"] || $field["datetime"]) && !strlen((string)($value ?? ""))
-			|| ($field["nullifzero"] && !doubleval($value))
+			   (!empty($field["nullifempty"]) || !empty($field["date"]) || !empty($field["datetime"])) && !strlen((string)($value ?? ""))
+			|| (!empty($field["nullifzero"]) && !doubleval($value))
 		) $value=null;
 		// return
 		return $value;
@@ -706,8 +706,8 @@ class xForm3 {
 	function className($field, $class=null) {
 		if ($class !== null) $this->fields[$field]["class"]=$class;
 		$f=$this->fields[$field];
-		if ($f["class"]) return $f["class"];
-		if ($this->o["class"][(string)$f["type"]]) return $this->o["class"][(string)$f["type"]];
+		if (!empty($f["class"])) return $f["class"];
+		if (!empty($this->o["class"][(string)($f["type"] ?? "")])) return $this->o["class"][(string)$f["type"]];
 		return "";
 	}
 
@@ -718,13 +718,13 @@ class xForm3 {
 		if ($this->value($field)) $f["value"]=true;
 		else unset($f["value"]);
 		unset($f["extra"]);
-		if ($f["file"]) {
+		if (!empty($f["file"])) {
 			if ($svalue=$this->svalue($field))
 				$f["file"]=$svalue["file"];
 			unset($f["file"]["file"]);
 			unset($f["file"]["data"]);
 		}
-		if ($f["files"]) {
+		if (!empty($f["files"])) {
 			if ($svalue=$this->svalue($field))
 				$f["files"]=$svalue["files"];
 			if ($f["files"]) foreach ($f["files"] as $i=>$v) {
@@ -775,7 +775,7 @@ class xForm3 {
 	// get field name
 	function fieldName($field) {
 		return (strlen((string)($this->o["name"] ?? ""))?$this->o["name"]."_":"").(
-			$this->fields[$field]["name"]
+			($this->fields[$field]["name"] ?? null)
 			?$this->fields[$field]["name"]
 			:$field
 		);
@@ -808,7 +808,7 @@ class xForm3 {
 		$datalist="";
 		$common=""
 			.(isset($f["autocomplete"])?" autocomplete='".(is_string($f["autocomplete"])?$f["autocomplete"]:($f["autocomplete"]?"on":"off"))."'":"")
-			.($f["required"]?" required":"")
+			.(!empty($f["required"])?" required":"")
 		;
 		// types with align/conversions
 		switch ($f["type"]) {
@@ -818,10 +818,10 @@ class xForm3 {
 		case "email":
 		case "number":
 		case "text":
-			if ($f["align"]) $styles.="text-align: ".$f["align"].";";
-			if ($f["lowercase"] || $f["type"] == "email") $styles.="text-transform: lowercase;";
-			else if ($f["uppercase"]) $styles.="text-transform: uppercase;";
-			else if ($f["capitalize"]) $styles.="text-transform: capitalize;";
+			if (!empty($f["align"])) $styles.="text-align: ".$f["align"].";";
+			if (!empty($f["lowercase"]) || $f["type"] == "email") $styles.="text-transform: lowercase;";
+			else if (!empty($f["uppercase"])) $styles.="text-transform: uppercase;";
+			else if (!empty($f["capitalize"])) $styles.="text-transform: capitalize;";
 			break;
 		}
 		// render by type
@@ -959,7 +959,7 @@ class xForm3 {
 		case "email":
 		case "number":
 		case "text":
-			if ($f["datalist"]) {
+			if (!empty($f["datalist"])) {
 				if (is_array($f["datalist"])) {
 					$datalist="<datalist id='".$id."_datalist'>";
 					$ishash=$this->_is_hash($f["datalist"]);
@@ -975,18 +975,18 @@ class xForm3 {
 				." class='".$class."'"
 				." type='".$f["type"]."'"
 				." value='".$this->entities($f["value"])."'"
-				.($f["disabled"]?" disabled":"")
-				.($f["readonly"]?" readonly":"")
-				.($f["maxlength"]?" maxlength='".intval($f["maxlength"])."'":"")
-				.($f["size"]?" size='".intval($f["size"])."'":"")
-				.($f["step"]?" step='".$this->entities($f["step"])."'":"")
+				.(!empty($f["disabled"])?" disabled":"")
+				.(!empty($f["readonly"])?" readonly":"")
+				.(!empty($f["maxlength"])?" maxlength='".intval($f["maxlength"])."'":"")
+				.(!empty($f["size"])?" size='".intval($f["size"])."'":"")
+				.(!empty($f["step"])?" step='".$this->entities($f["step"])."'":"")
 				.(isset($f["datalist"])?" list='".(is_string($f["datalist"])?$f["datalist"]:$id."_datalist")."'":"")
-				.($f["tabindex"]?" tabindex='".$this->entities($f["tabindex"])."'":"")
-				.($f["placeholder"]?" placeholder='".$this->entities($f["placeholder"])."'":"")
-				.($f["title"]?" title='".$this->entities($f["title"])."'":"")
+				.(!empty($f["tabindex"])?" tabindex='".$this->entities($f["tabindex"])."'":"")
+				.(!empty($f["placeholder"])?" placeholder='".$this->entities($f["placeholder"])."'":"")
+				.(!empty($f["title"])?" title='".$this->entities($f["title"])."'":"")
 				.$common
 				.($styles?" style='".$styles."'":"")
-				.$f["extra"]
+				.($f["extra"] ?? "")
 				." />".$datalist
 			;
 
@@ -1184,8 +1184,8 @@ class xForm3 {
 		$this->sclean();
 		// inicializar campos con sesión
 		if (is_array($this->fields)) foreach ($this->fields as $field=>$f) {
-			if ($f["file"]) $this->file($field, $f["file"]);
-			if ($f["files"]) $this->files($field, $f["files"]);
+			if (!empty($f["file"])) $this->file($field, $f["file"]);
+			if (!empty($f["files"])) $this->files($field, $f["files"]);
 		}
 	}
 
