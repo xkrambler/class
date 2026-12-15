@@ -21,7 +21,7 @@ class TPVSERMEPA extends TPV {
 			'terminal'=>'001',
 			'idioma'=>$this->langToIdioma(),
 		));
-		if (!$o["idioma"] && $o["lang"]) $o["idioma"]=$this->langToIdioma($o["lang"]);
+		if (empty($o["idioma"]) && !empty($o["lang"])) $o["idioma"]=$this->langToIdioma($o["lang"]);
 		$this->setup($o);
 	}
 
