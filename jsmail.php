@@ -5,8 +5,8 @@ function jsmails($m) {
 	$words=array();
 	for ($i=0; $i<strlen((string)($m ?? "")); $i++) {
 		$c=substr((string)($m ?? ""), $i, 1);
-		$l=$words[$c];
-		$words[$c][($words[$c]?count($words[$c]):0)]=$i;
+		$l=$words[$c] ?? [];
+		$words[$c][(!empty($words[$c])?count($words[$c]):0)]=$i;
 	}
 	$t="";
 	foreach ($words as $l=>$p) {
@@ -29,8 +29,8 @@ function jsmail($m,$a=false,$aa="") {
 	$words=Array();
 	for ($i=0;$i<strlen((string)($m ?? ""));$i++) {
 		$c=substr((string)($m ?? ""),$i,1);
-		$l=$words[$c];
-		$words[$c][($words[$c]?count($words[$c]):0)]=$i;
+		$l=$words[$c] ?? [];
+		$words[$c][(!empty($words[$c])?count($words[$c]):0)]=$i;
 	}
 	$t="";
 	foreach ($words as $l=>$p) {

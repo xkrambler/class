@@ -275,10 +275,10 @@ class View {
 	// returns formatted time
 	static function secToString($t,$o=Array()) {
 		$tx=round($t-intval($t), 3);
-		$ts=floor($t%60);
-		$tm=floor($t/60)%60;
-		$th=floor($t/3600)%24;
-		$td=floor($t/86400);
+		$ts=floor((int)$t%60);
+		$tm=floor((int)$t/60)%60;
+		$th=floor((int)$t/3600)%24;
+		$td=floor((int)$t/86400);
 		return ($o["large"]
 			?""
 				.($td?$td." día".($td == 1?"":"s").", ":"")

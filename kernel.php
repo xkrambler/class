@@ -115,7 +115,7 @@ class Kernel {
 	// prepare e-mail destinations
 	static function headerMailDestinations($header, $emails) {
 		$s="";
-		if ($emails)
+		if (is_array($emails??false))
 			foreach ($a=(is_array($emails)?$emails:explode(",", (string)($emails ?? ""))) as $e)
 				$s.=$header.": ".self::mailDestination($e)."\r\n";
 		return $s;
@@ -143,20 +143,20 @@ class Kernel {
 		$mime_boundary_mix="==awesome_MIX".strtoupper(sha1(uniqid()))."_";
 		// prepare headers
 		$headers
-			=(($e=$o["from"])?"From: ".self::mailDestination($e)."\r\n":"")
-			.(($e=$o["reply"])?"Reply-To: ".self::mailDestination($e)."\r\n":"")
-			.self::headerMailDestinations("Cc", $o["cc"])
-			.self::headerMailDestinations("Bcc", $o["bcc"])
+			=(($e=($o["from"]??false))?"From: ".self::mailDestination($e)."\r\n":"")
+			.(($e=($o["reply"]??false))?"Reply-To: ".self::mailDestination($e)."\r\n":"")
+			.self::headerMailDestinations("Cc", $o["cc"]??false)
+			.self::headerMailDestinations("Bcc", $o["bcc"]??false)
 			."Date: ".date("r")."\r\n"
 			."MIME-Version: 1.0\r\n"
 			."Content-Type: multipart/related;\r\n"
 			." boundary=\"{$mime_boundary_mix}\"\r\n"
 		;
 		// add mailer
-		if (!isset($o["mailer"]) || $o["mailer"]) $headers.="X-Mailer: ".(($v=$o["mailer"])?$v:"fsme_mailer/1.0.4")."\r\n";
+		if (!isset($o["mailer"]) || $o["mailer"]) $headers.="X-Mailer: ".(($v=($o["mailer"]??false))?$v:"fsme_mailer/1.0.4")."\r\n";
 		// add headers
-		if (is_string($o["headers"])) $headers.=$o["headers"];
-		else if (is_array($o["headers"])) foreach ($o["headers"] as $v) $headers.=$v."\r\n";
+		if (is_string($o["headers"]??false)) $headers.=$o["headers"];
+		else if (is_array($o["headers"]??false)) foreach ($o["headers"] as $v) $headers.=$v."\r\n";
 		// prepare body
 		$body="Scrambled by the Flying Spaghetti Monster Engine Mailer.\r\n\r\n";
 		$body.="--{$mime_boundary_mix}\r\n"
@@ -164,34 +164,34 @@ class Kernel {
 			." boundary=\"{$mime_boundary_alt}\"\r\n"
 			."\r\n\r\n"
 		;
-		if ($v=$o["text"]) {
+		if ($v=($o["text"]??false)) {
 			$body.="--{$mime_boundary_alt}\r\n"
 				."Content-Type: text/plain; charset=UTF-8\r\n"
 				."Content-Transfer-Encoding: base64\r\n"
-				."\r\n".rtrim(chunk_split(base64_encode((string)($v ?? ""))))."\r\n\r\n"
+				."\r\n".rtrim(chunk_split(base64_encode((string)$v)))."\r\n\r\n"
 			;
 		}
-		if ($v=$o["html"]) {
+		if ($v=($o["html"]??false)) {
 			$body.="--{$mime_boundary_alt}\r\n"
 				."Content-Type: text/html; charset=UTF-8\r\n"
 				."Content-Transfer-Encoding: base64\r\n"
-				."\r\n".rtrim(chunk_split(base64_encode((string)($v ?? ""))))."\r\n\r\n"
+				."\r\n".rtrim(chunk_split(base64_encode((string)$v)))."\r\n\r\n"
 			;
 		}
 		$body.="--{$mime_boundary_alt}--\r\n\r\n";
-		if ($o["attachments"]) foreach ($o["attachments"] as $a) {
-			$name=basename((string)($a["name"] ?? ""));
-			if ($a["file"]) {
+		if (is_array($o["attachments"]??false)) foreach ($o["attachments"] as $a) {
+			$name=basename((string)($a["name"]??""));
+			if ($a["file"]??false) {
 				if (!($a["data"]=file_get_contents($a["file"]))) return false;
-				if (!$name) $name=basename((string)($a["file"] ?? ""));
+				if (!$name) $name=basename((string)($a["file"]??""));
 			}
-			if (!$a["type"]) $a["type"]=self::getMimetype($name);
+			if (!($a["type"]??false)) $a["type"]=self::getMimetype($name);
 			if ($name) $name=str_replace('"', '_', str_replace(['\r', '*', '?', '/', '\\', '\n'], '', $name));
-			$temp=rtrim(chunk_split(base64_encode((string)($a["data"] ?? ""))));
+			$temp=rtrim(chunk_split(base64_encode((string)($a["data"]??""))));
 			$body
 				.="--{$mime_boundary_mix}\r\n"
-				."Content-Type: ".($a["type"]?$a["type"]:"application/octet-stream").($name?";\r\n name=\"".$name."\"":"")."\r\n"
-				.($a["id"]?"Content-ID: <".$a["id"].">\r\n":"")
+				."Content-Type: ".($v=($a["type"]??false)?$v:"application/octet-stream").($name?";\r\n name=\"".$name."\"":"")."\r\n"
+				.($v=($a["id"]??false)?"Content-ID: <".$v.">\r\n":"")
 				."Content-Transfer-Encoding: base64\r\n"
 				//."Content-Length: ".strlen($temp)."\r\n"
 				.($name?"Content-Disposition: attachment;\r\n filename=\"".self::headerFilename($name)."\"\r\n":"")
@@ -202,25 +202,25 @@ class Kernel {
 		$body.="--{$mime_boundary_mix}--";
 		// prepare destinations
 		$to="";
-		if ($o["to"]) {
+		if ($o["to"]??false) {
 			if (is_array($o["to"])) {
 				foreach ($o["to"] as $e) $to.=($to?",":"").self::mailDestination($e);
 			} else {
 				$to=(strpos((string)($o["to"] ?? ""), ",")?$o["to"]:self::mailDestination($o["to"]));
 			}
 		} else {
-			if ($o["bcc"]) $to="undisclosed-recipients:;";
+			if ($o["bcc"]??false) $to="undisclosed-recipients:;";
 		}
 		// prepare subject: if not 7-bit, encode
-		$subject=$o["subject"];
-		if (!preg_match("/^[\\040-\\176]+$/", (string)($subject ?? ""))) $subject=self::mailEncode($o["subject"]);
+		$subject=(string)($o["subject"]??"");
+		if (!preg_match("/^[\\040-\\176]+$/", $subject)) $subject=self::mailEncode($subject);
 		// send it!
-		return @mail((string)($to ?? ""), (string)($subject ?? ""), (string)($body ?? ""), $headers);
+		return @mail((string)$to, (string)$subject, (string)$body, $headers);
 	}
 
 	// dir filename sorting
 	static function nameSort($a, $b) {
-		return strnatcasecmp((string)($a["name"] ?? ""), (string)($b["name"] ?? ""));
+		return strnatcasecmp((string)($a["name"]??""), (string)($b["name"]??""));
 	}
 
 	// read a directory sorting it naturally, first folders, and return entries as array
