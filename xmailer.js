@@ -116,7 +116,7 @@ function mailerOpen(o) {
 					theme_advanced_resizing : true,
 
 					// example content CSS (should be your site CSS)
-					content_css : "index.css"
+					content_css : "kernel.css"
 
 					// drop lists for link/image/media/template dialogs
 					//template_external_list_url : "lists/template_list.js",
