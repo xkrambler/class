@@ -173,8 +173,7 @@ class dbORACLE extends dbbase {
 
 	// escape string to be used in query
 	function escape($s) {
-		$s=str_replace("\n","'||chr(10)||'",str_replace("'","''",$s));
-		return $s;
+		return str_replace("\n", "'||chr(10)||'", str_replace("'", "''", (string)$s));
 	}
 
 	// return server database version
@@ -187,14 +186,14 @@ class dbORACLE extends dbbase {
 	function errnum($querynum=null) {
 		if (!$querynum) $querynum="%".$this->lastquerynum;
 		$err=($this->stmt[$querynum]?oci_error($this->stmt[$querynum]):oci_error());
-		return ($err["code"]?intval($err["code"]):false);
+		return (int)(is_array($err) && $err["code"]?intval($err["code"]):false);
 	}
 
 	// return last error message
 	function error($querynum=null) {
 		if (!$querynum) $querynum="%".$this->lastquerynum;
 		$err=($this->stmt[$querynum]?oci_error($this->stmt[$querynum]):oci_error());
-		return ($err["code"]?$err["message"]:"");
+		return (string)(is_array($err) && $err["code"]?$err["message"]:"");
 	}
 
 }
