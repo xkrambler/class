@@ -466,12 +466,12 @@ class dbMySQLi extends dbbase {
 
 	// return last error code
 	function errnum() {
-		return ($this->real_errnum?$this->real_errnum:$this->idcon->errno);
+		return (int)($this->real_errnum?$this->real_errnum:($this->idcon?$this->idcon->errno:0));
 	}
 
 	// return last error message
 	function error() {
-		return ($this->real_error?$this->real_error:$this->idcon->error);
+		return (string)($this->real_error?$this->real_error:($this->idcon?$this->idcon->error:""));
 	}
 
 }
