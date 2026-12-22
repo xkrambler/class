@@ -64,11 +64,10 @@ function ws($url, $fields=null, $options=[]) {
 		$o[CURLOPT_POST]=1;
 		$o[CURLOPT_POSTFIELDS]=(is_array($fields)?http_build_query($fields):$fields);
 	}
-	foreach ($options as $n=>$v)
-		$o[$n]=$v;
+	foreach ($options as $n=>$v) $o[$n]=$v;
 	curl_setopt_array($ch, $o);
 	$r=curl_exec($ch);
-	if ($options[CURLINFO_HEADER_OUT]) {
+	if ($options[CURLINFO_HEADER_OUT]??false) {
 		$rinfo=curl_getinfo($ch);
 		$rinfo["content"]=$r;
 	}
