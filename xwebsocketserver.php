@@ -428,6 +428,66 @@ class WebSocketServer {
 
 	}
 
+	// derived key for WebSocket tokens
+	static function tokenKey($o=[]) {
+		$salt=(string)($o["salt"] ?? "");
+		$key=(string)($o["key"] ?? "");
+		if ($salt === "" || $key === "") return false;
+		return hash_hmac("sha256", $salt, $key, true);
+	}
+
+	// base64url encoding without padding
+	static function base64UrlEncode($data) {
+		return rtrim(strtr(base64_encode((string)$data), "+/", "-_"), "=");
+	}
+
+	// strict base64url decoding
+	static function base64UrlDecode($data) {
+		if (!is_string($data) || $data === "" || !preg_match('/^[A-Za-z0-9_-]+$/', $data)) return false;
+		$pad=strlen($data)%4;
+		if ($pad) $data.=str_repeat("=", 4-$pad);
+		return base64_decode(strtr($data, "-_", "+/"), true);
+	}
+
+	// signed token to authenticate the WebSocket (HMAC SHA-256 with expiration)
+	static function token($o=[]) {
+		$uid=intval($o["uid"] ?? 0);
+		if ($uid < 1) return "";
+		if (!($key=self::tokenKey($o))) return "";
+		$now=time();
+		$payload=self::base64UrlEncode(json_encode([
+			"uid"=>$uid,
+			"iat"=>$now,
+			"exp"=>$now+max(1, intval($o["ttl"] ?? 3600)),
+		]));
+		$sig=self::base64UrlEncode(hash_hmac("sha256", $payload, $key, true));
+		return $payload.".".$sig;
+	}
+
+	// verify WebSocket token and return its data
+	static function tokenVerify($o=[]) {
+		$token=(string)($o["token"] ?? "");
+		if ($token === "" || strlen($token) > 2048) return false;
+		if (!($key=self::tokenKey($o))) return false;
+		$parts=explode(".", $token);
+		if (count($parts) !== 2) return false;
+		list($payload, $sig)=$parts;
+		$rawSig=self::base64UrlDecode($sig);
+		if ($rawSig === false) return false;
+		$expected=hash_hmac("sha256", $payload, $key, true);
+		if (!hash_equals($expected, $rawSig)) return false;
+		$raw=self::base64UrlDecode($payload);
+		if ($raw === false) return false;
+		$data=json_decode($raw, true);
+		if (!is_array($data)) return false;
+		$uid=intval($data["uid"] ?? 0);
+		$iat=intval($data["iat"] ?? 0);
+		$exp=intval($data["exp"] ?? 0);
+		$now=time();
+		if ($uid < 1 || $iat < 1 || $iat > $now+60 || $exp <= $now) return false;
+		return ["uid"=>$uid, "iat"=>$iat, "exp"=>$exp];
+	}
+
 	// set socket error
 	function errorSocket($socket=null) {
 		$n=socket_last_error($socket);
