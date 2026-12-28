@@ -632,7 +632,7 @@ class xForm3 {
 						$check=($files_count?true:false);
 						break;
 					case "radio":
-						if (isset($f["options"])) {
+						if (isset($f["options"]) && $v !== null) {
 							$check=isset($f["options"][$v]);
 							break;
 						}
