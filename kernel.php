@@ -103,7 +103,7 @@ class Kernel {
 
 	// encode e-mail destination
 	static function mailDestination($s) {
-		$s=trim((string)($s ?? ""));
+		$s=trim(str_replace(["\r", "\n", "\0"], "", (string)($s ?? "")));
 		if ($i=strrpos((string)($s ?? ""), " ")) {
 			if (substr((string)($s ?? ""), 0, 1) != "=") {
 				return self::mailEncode(substr((string)($s ?? ""), 0, $i)).substr((string)($s ?? ""), $i);
@@ -206,13 +206,14 @@ class Kernel {
 			if (is_array($o["to"])) {
 				foreach ($o["to"] as $e) $to.=($to?",":"").self::mailDestination($e);
 			} else {
-				$to=(strpos((string)($o["to"] ?? ""), ",")?$o["to"]:self::mailDestination($o["to"]));
+				$t=str_replace(["\r", "\n", "\0"], "", (string)($o["to"] ?? ""));
+				$to=(strpos($t, ",")?$t:self::mailDestination($t));
 			}
 		} else {
 			if ($o["bcc"]??false) $to="undisclosed-recipients:;";
 		}
 		// prepare subject: if not 7-bit, encode
-		$subject=(string)($o["subject"]??"");
+		$subject=str_replace(["\r", "\n", "\0"], " ", (string)($o["subject"]??""));
 		if (!preg_match("/^[\\040-\\176]+$/", $subject)) $subject=self::mailEncode($subject);
 		// send it!
 		return @mail((string)$to, (string)$subject, (string)$body, $headers);
